@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CasparCG Command Loop Controller</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Arial, sans-serif;
+        background: transparent;
+        color: #e5e7eb;
+      }
+      .panel {
+        max-width: 900px;
+        background: rgba(17, 24, 39, 0.8);
+        border: 1px solid #374151;
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .row {
+        margin-bottom: 8px;
+      }
+      .label {
+        display: inline-block;
+        min-width: 160px;
+        color: #9ca3af;
+      }
+      #log {
+        margin-top: 12px;
+        border: 1px solid #374151;
+        border-radius: 6px;
+        background: rgba(3, 7, 18, 0.6);
+        height: 240px;
+        overflow: auto;
+        padding: 8px;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      .controls button {
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <div class="row"><strong>CasparCG 20-Command Loop</strong></div>
+      <div class="row"><span class="label">Bridge:</span><span id="bridgeStatus">Disconnected</span></div>
+      <div class="row"><span class="label">AMCP:</span><span id="amcpStatus">Unknown</span></div>
+      <div class="row"><span class="label">Cycle:</span><span id="cycleStatus">Idle</span></div>
+      <div class="row"><span class="label">Next Run:</span><span id="nextRun">Not scheduled</span></div>
+      <div class="row controls">
+        <button id="startBtn" type="button">Start Loop</button>
+        <button id="stopBtn" type="button">Stop Loop</button>
+        <button id="runNowBtn" type="button">Run One Cycle Now</button>
+      </div>
+      <div id="log"></div>
+    </div>
+
+    <script src="./controller.js"></script>
+  </body>
+</html>
