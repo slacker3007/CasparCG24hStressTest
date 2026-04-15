@@ -1,11 +1,13 @@
 (function () {
   const BRIDGE_URL = "ws://127.0.0.1:8000";
+  const ENABLE_BRIDGE = false;
   const COMMANDS_URL = "../config/commands.json";
   const DEFAULT_INTERVAL_MS = 60000;
   const DEFAULT_INTER_COMMAND_DELAY_MS = 50;
   const DEFAULT_BLACK_PLAY_DELAY_MS = 50000;
   const DEFAULT_BLACK_PLAY_TRANSITION_FRAMES = 15;
   const RECONNECT_DELAY_MS = 2000;
+  const EMBEDDED_CONFIG_KEY = "CASPAR_COMMAND_CONFIG";
 
   const state = {
     socket: null,
@@ -22,6 +24,9 @@
   const cycleStatusEl = document.getElementById("cycleStatus");
   const nextRunEl = document.getElementById("nextRun");
   const logEl = document.getElementById("log");
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const runNowBtn = document.getElementById("runNowBtn");
 
   function setText(el, text) {
     el.textContent = text;
@@ -50,7 +55,11 @@
   }
 
   function refreshStatus() {
-    setText(bridgeStatusEl, state.socket && state.socket.readyState === WebSocket.OPEN ? "Connected" : "Disconnected");
+    if (!ENABLE_BRIDGE) {
+      setText(bridgeStatusEl, "Disabled");
+    } else {
+      setText(bridgeStatusEl, state.socket && state.socket.readyState === WebSocket.OPEN ? "Connected" : "Disconnected");
+    }
     setText(amcpStatusEl, state.amcpConnected ? "Connected" : "Disconnected");
     setText(cycleStatusEl, state.cycleInProgress ? "Running cycle" : state.running ? "Loop active" : "Idle");
     setText(nextRunEl, formatTime(state.nextRunAt));
@@ -79,6 +88,18 @@
   }
 
   async function loadConfig() {
+    const embeddedConfig = window[EMBEDDED_CONFIG_KEY];
+    const isFileProtocol = window.location.protocol === "file:";
+    if (isFileProtocol && embeddedConfig && typeof embeddedConfig === "object") {
+      const config = JSON.parse(JSON.stringify(embeddedConfig));
+      validateConfig(config);
+      state.config = config;
+      log(
+        `Loaded embedded command map: ${config.playCommands.length} PLAY + ${config.blackPlayCommands.length} BLACK-PLAY, interval ${config.intervalMs || DEFAULT_INTERVAL_MS}ms`
+      );
+      return;
+    }
+
     const response = await fetch(COMMANDS_URL, { cache: "no-store" });
     if (!response.ok) {
       throw new Error(`Failed to load commands.json (${response.status})`);
@@ -92,6 +113,10 @@
   }
 
   function sendCommand(command) {
+    if (!ENABLE_BRIDGE) {
+      log(`Dry-run (bridge disabled): ${command}`);
+      return;
+    }
     if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
       throw new Error("Bridge socket is not connected");
     }
@@ -258,13 +283,21 @@
     } catch (error) {
       log(`Configuration error: ${error.message}`);
     }
-    connectBridge();
+    if (ENABLE_BRIDGE) {
+      connectBridge();
+    } else {
+      log("Bridge connection disabled; running UI in dry-run mode (no AMCP send).");
+      state.amcpConnected = false;
+      startBtn.disabled = false;
+      runNowBtn.disabled = false;
+      stopBtn.disabled = false;
+    }
     refreshStatus();
   }
 
-  document.getElementById("startBtn").addEventListener("click", startLoop);
-  document.getElementById("stopBtn").addEventListener("click", stopLoop);
-  document.getElementById("runNowBtn").addEventListener("click", runCycle);
+  startBtn.addEventListener("click", startLoop);
+  stopBtn.addEventListener("click", stopLoop);
+  runNowBtn.addEventListener("click", runCycle);
 
   // Optional template lifecycle hooks used by CasparCG HTML producer.
   window.play = function play() {
